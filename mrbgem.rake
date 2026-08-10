@@ -7,21 +7,16 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
   def spec.download_scintilla
     require 'open-uri'
     scintilla_ver = '565'
-    lexilla_ver = '552'
     scintilla_url = "https://scintilla.org/scintilla#{scintilla_ver}.tgz"
     scintilla_termbox_url = 'https://github.com/masahino/scintilla-termbox'
     termbox_url = 'https://github.com/masahino/termbox_next'
-    lexilla_url = "https://scintilla.org/lexilla#{lexilla_ver}.tgz"
     scintilla_build_root = "#{build_dir}/scintilla/"
     scintilla_dir = "#{scintilla_build_root}/scintilla"
     scintilla_a = "#{scintilla_dir}/bin/scintilla.a"
     scintilla_termbox_dir = "#{scintilla_dir}/termbox"
     termbox_dir = "#{scintilla_termbox_dir}/termbox_next"
-    lexilla_dir = "#{scintilla_build_root}/lexilla"
-    lexilla_a = "#{lexilla_dir}/bin/liblexilla.a"
     scintilla_h = "#{scintilla_dir}/include/Scintilla.h"
     scintilla_termbox_h = "#{scintilla_termbox_dir}/ScintillaTermbox.h"
-    lexilla_h = "#{lexilla_dir}/include/Lexilla.h"
     termbox_a = "#{termbox_dir}/bin/termbox.a"
     termbox_h = "#{termbox_dir}/src/termbox.h"
     flags = ''
@@ -59,20 +54,6 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
       sh %((cd #{scintilla_termbox_dir} && make CXX=#{build.cxx.command} AR=#{build.archiver.command} EXTRA_FLAGS="#{flags}"))
     end
 
-    file lexilla_h do
-      URI.open(lexilla_url) do |http|
-        lexilla_tar = http.read
-        FileUtils.mkdir_p scintilla_build_root
-        IO.popen("tar xfz - -C #{filename scintilla_build_root}", 'wb') do |f|
-          f.write lexilla_tar
-        end
-      end
-    end
-
-    file lexilla_a => lexilla_h do
-      sh %{(cd #{lexilla_dir}/src && make CXX=#{build.cxx.command} AR=#{build.archiver.command})}
-    end
-
     task :mruby_scintilla_termbox_with_compile_option do
       linker.flags_before_libraries << scintilla_a
 
@@ -82,13 +63,11 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
         cc.include_paths << "#{scintilla_dir}/include"
         cc.include_paths << "#{scintilla_dir}/src"
         cc.include_paths << scintilla_termbox_dir
-        cc.include_paths << "#{lexilla_dir}/include"
       end
     end
-    file "#{dir}/src/scintilla_termbox.c" => [:mruby_scintilla_termbox_with_compile_option, scintilla_a, lexilla_h, lexilla_a]
+    file "#{dir}/src/scintilla_termbox.c" => [:mruby_scintilla_termbox_with_compile_option, scintilla_a]
     linker.flags_before_libraries << scintilla_a
     linker.flags_before_libraries << termbox_a
-    linker.flags_after_libraries << lexilla_a
 
     linker.libraries << 'stdc++'
     [cc, cxx, objc, mruby.cc, mruby.cxx, mruby.objc].each do |cc|
@@ -96,7 +75,6 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
       cc.include_paths << "#{scintilla_dir}/src"
       cc.include_paths << scintilla_termbox_dir
       cc.include_paths << "#{termbox_dir}/src"
-      cc.include_paths << "#{lexilla_dir}/include"
     end
   end
 

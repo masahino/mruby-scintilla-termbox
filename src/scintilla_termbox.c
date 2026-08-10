@@ -11,7 +11,6 @@
 
 #include "Scintilla.h"
 #include "ScintillaTermbox.h"
-#include "Lexilla.h"
 
 #define DONE mrb_gc_arena_restore(mrb, 0)
 
@@ -110,7 +109,11 @@ void scnotification(Scintilla *view, int msg, SCNotification *n, void *userdata)
     mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "updated"), mrb_fixnum_value(n->updated));
     // listCompletionMethod
     mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "list_completion_method"),
-      mrb_fixnum_value(n->listCompletionMethod));
+                 mrb_fixnum_value(n->listCompletionMethod));
+    // int characterSource
+    mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "character_source"),
+                 mrb_fixnum_value(n->characterSource));
+
     mrb_yield(scmrb, callback, scn);
   }
   /*
@@ -325,6 +328,7 @@ mrb_scintilla_termbox_send_message_get_str(mrb_state *mrb, mrb_value self)
   }
 
   len = scintilla_send_message(sci, i_message, w_param, (sptr_t)NULL);
+
   value = (char *)mrb_malloc(mrb, sizeof(char)*len + 1);
   len = scintilla_send_message(sci, i_message, w_param, (sptr_t)value);
   value[len] = '\0';
@@ -483,19 +487,6 @@ mrb_scintilla_termbox_get_clipboard(mrb_state *mrb, mrb_value self)
 }
 
 static mrb_value
-mrb_scintilla_termbox_set_lexer_language(mrb_state *mrb, mrb_value self)
-{
-  Scintilla *sci = (Scintilla *)DATA_PTR(self);
-  char *lang = NULL;
-  mrb_get_args(mrb, "z", &lang);
-
-  ILexer5 *pLexer = CreateLexer(lang);
-//  scintilla_send_message(sci, SCI_SETLEXERLANGUAGE, 0, (sptr_t)lang);
-  scintilla_send_message(sci, SCI_SETILEXER, 0, (sptr_t)pLexer);
-  return mrb_nil_value();
-}
-
-static mrb_value
 mrb_scintilla_termbox_resize(mrb_state *mrb, mrb_value self)
 {
   Scintilla *sci = (Scintilla *)DATA_PTR(self);
@@ -554,9 +545,6 @@ mrb_mruby_scintilla_termbox_gem_init(mrb_state* mrb)
 
   mrb_define_method(mrb, sci, "send_mouse", mrb_scintilla_termbox_send_mouse, MRB_ARGS_REQ(7));
   mrb_define_method(mrb, sci, "get_clipboard", mrb_scintilla_termbox_get_clipboard, MRB_ARGS_NONE());
-
-
-  mrb_define_method(mrb, sci, "sci_set_lexer_language", mrb_scintilla_termbox_set_lexer_language, MRB_ARGS_REQ(1));
 
   mrb_define_method(mrb, sci, "resize", mrb_scintilla_termbox_resize, MRB_ARGS_REQ(2));
   mrb_define_method(mrb, sci, "move", mrb_scintilla_termbox_move, MRB_ARGS_REQ(2));

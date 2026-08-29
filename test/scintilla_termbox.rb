@@ -4,6 +4,28 @@ assert('SCI_SETTEXT') do
   assert_equal 'hog', st.sci_get_text(3)
 end
 
+assert('SCN_MODIFIED limits undo notification text to length') do
+  notifications = []
+  st = Scintilla::ScintillaTermbox.new do |notification|
+    notifications << notification
+  end
+  st.SCI_EMPTYUNDOBUFFER
+  st.SCI_ADDTEXT(4, 'test')
+  notifications.clear
+  st.SCI_UNDO
+
+  modified = notifications.find do |notification|
+    notification['code'] == Scintilla::SCN_MODIFIED &&
+      (notification['modification_type'] & Scintilla::SC_PERFORMED_UNDO) != 0 &&
+      (notification['modification_type'] & Scintilla::SC_MOD_DELETETEXT) != 0
+  end
+
+  assert_false modified.nil?
+  assert_equal 4, modified['length']
+  assert_equal 'test', modified['text']
+  assert_equal modified['length'], modified['text'].bytesize
+end
+
 assert('SCI_AUTOCSELECT') do
   st = Scintilla::ScintillaTermbox.new
   st.SCI_AUTOCSHOW(0, 'aaa bbb ccc')

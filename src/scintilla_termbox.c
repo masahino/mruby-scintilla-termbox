@@ -73,7 +73,15 @@ void scnotification(Scintilla *view, int msg, SCNotification *n, void *userdata)
     mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "modification_type"),
       mrb_fixnum_value(n->modificationType));
     // const char *text
-    mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "text"), mrb_str_new_cstr(scmrb, n->text));
+    if (n->text == NULL) {
+      mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "text"), mrb_nil_value());
+    } else if (n->nmhdr.code == SCN_MODIFIED) {
+      mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "text"),
+        mrb_str_new(scmrb, n->text, n->length));
+    } else {
+      mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "text"),
+        mrb_str_new_cstr(scmrb, n->text));
+    }
     // Sci_Position length
     mrb_hash_set(scmrb, scn, mrb_str_new_cstr(scmrb, "length"), mrb_fixnum_value(n->length));
     // Sci_Position linesAdded

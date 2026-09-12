@@ -5,6 +5,9 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
   spec.version = '5.6.6'
 
   def spec.download_scintilla
+    return if @scintilla_download_configured
+
+    @scintilla_download_configured = true
     require 'open-uri'
     scintilla_ver = '566'
     scintilla_url = "https://scintilla.org/scintilla#{scintilla_ver}.tgz"
@@ -25,25 +28,28 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
     end
 
     file scintilla_h do
-      URI.open(scintilla_url) do |http|
+      URI.open(scintilla_url, open_timeout: 10, read_timeout: 30) do |http|
         scintilla_tar = http.read
         FileUtils.mkdir_p scintilla_build_root
         IO.popen("tar xfz - -C #{filename scintilla_build_root}", 'wb') do |f|
           f.write scintilla_tar
         end
+        raise "tar failed: #{scintilla_url} (#{$?.exitstatus})" unless $?.success?
       end
+      raise "#{scintilla_h} not produced" unless File.exist?(scintilla_h)
     end
 
+    # scintilla-termbox / termbox_next have no tags or releases, so the latest
+    # default branch is cloned. rm_rf clears any partial checkout from a prior
+    # failed run; sh (argv form) uses no shell and raises on a non-zero exit.
     file scintilla_termbox_h => scintilla_h do
-      Dir.chdir(scintilla_dir) do
-        `git clone #{scintilla_termbox_url} termbox`
-      end
+      rm_rf scintilla_termbox_dir
+      sh 'git', 'clone', '--depth', '1', scintilla_termbox_url, scintilla_termbox_dir
     end
 
     file termbox_h => scintilla_termbox_h do
-      Dir.chdir(scintilla_termbox_dir) do
-        `git clone #{termbox_url}`
-      end
+      rm_rf termbox_dir
+      sh 'git', 'clone', '--depth', '1', termbox_url, termbox_dir
     end
 
     file termbox_a => termbox_h do
@@ -54,28 +60,20 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
       sh %((cd #{scintilla_termbox_dir} && make CXX=#{build.cxx.command} AR=#{build.archiver.command} EXTRA_FLAGS="#{flags}"))
     end
 
-    task :mruby_scintilla_termbox_with_compile_option do
+    task :mruby_scintilla_termbox_compile_option do
       linker.flags_before_libraries << scintilla_a
+      linker.flags_before_libraries << termbox_a
 
       linker.libraries << 'stdc++'
       linker.libraries << 'pthread'
-      [cc, cxx, objc, mruby.cc, mruby.cxx, mruby.objc].each do |cc|
-        cc.include_paths << "#{scintilla_dir}/include"
-        cc.include_paths << "#{scintilla_dir}/src"
-        cc.include_paths << scintilla_termbox_dir
+      [cc, cxx, objc, mruby.cc, mruby.cxx, mruby.objc].each do |compiler|
+        compiler.include_paths << "#{scintilla_dir}/include"
+        compiler.include_paths << "#{scintilla_dir}/src"
+        compiler.include_paths << scintilla_termbox_dir
+        compiler.include_paths << "#{termbox_dir}/src"
       end
     end
-    file "#{dir}/src/scintilla_termbox.c" => [:mruby_scintilla_termbox_with_compile_option, scintilla_a]
-    linker.flags_before_libraries << scintilla_a
-    linker.flags_before_libraries << termbox_a
-
-    linker.libraries << 'stdc++'
-    [cc, cxx, objc, mruby.cc, mruby.cxx, mruby.objc].each do |cc|
-      cc.include_paths << "#{scintilla_dir}/include"
-      cc.include_paths << "#{scintilla_dir}/src"
-      cc.include_paths << scintilla_termbox_dir
-      cc.include_paths << "#{termbox_dir}/src"
-    end
+    file "#{dir}/src/scintilla_termbox.c" => [:mruby_scintilla_termbox_compile_option, scintilla_a]
   end
 
   spec.download_scintilla

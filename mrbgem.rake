@@ -57,7 +57,7 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
     end
 
     file scintilla_a => [scintilla_h, scintilla_termbox_h, termbox_a] do
-      sh %((cd #{scintilla_termbox_dir} && make CXX=#{build.cxx.command} AR=#{build.archiver.command} EXTRA_FLAGS="#{flags}"))
+      sh %((cd #{scintilla_termbox_dir} && make -j4 CXX=#{build.cxx.command} AR=#{build.archiver.command} EXTRA_FLAGS="#{flags}"))
     end
 
     task :mruby_scintilla_termbox_compile_option do

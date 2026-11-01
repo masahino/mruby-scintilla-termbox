@@ -2,18 +2,18 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
   spec.license = 'MIT'
   spec.authors = 'masahino'
   spec.add_dependency 'mruby-scintilla-base', github: 'masahino/mruby-scintilla-base'
-  spec.version = '5.6.6'
+  spec.version = '5.6.8'
 
   def spec.download_scintilla
     return if @scintilla_download_configured
 
     @scintilla_download_configured = true
     require 'open-uri'
-    scintilla_ver = '566'
+    scintilla_ver = '568'
     scintilla_url = "https://scintilla.org/scintilla#{scintilla_ver}.tgz"
     scintilla_termbox_url = 'https://github.com/masahino/scintilla-termbox'
     termbox_url = 'https://github.com/masahino/termbox_next'
-    scintilla_build_root = "#{build_dir}/scintilla/"
+    scintilla_build_root = "#{build_dir}/scintilla-#{scintilla_ver}/"
     scintilla_dir = "#{scintilla_build_root}/scintilla"
     scintilla_a = "#{scintilla_dir}/bin/scintilla.a"
     scintilla_termbox_dir = "#{scintilla_dir}/termbox"
@@ -56,8 +56,9 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
       sh %((cd #{termbox_dir} && make CC=#{build.cc.command} AR=#{build.archiver.command} FLAGS="#{flags}"))
     end
 
+    debug_option = build.debug_enabled? ? 'DEBUG=1' : ''
     file scintilla_a => [scintilla_h, scintilla_termbox_h, termbox_a] do
-      sh %((cd #{scintilla_termbox_dir} && make -j4 CXX=#{build.cxx.command} AR=#{build.archiver.command} EXTRA_FLAGS="#{flags}"))
+      sh %((cd #{scintilla_termbox_dir} && make -j4 CXX=#{build.cxx.command} AR=#{build.archiver.command} #{debug_option} EXTRA_FLAGS="#{flags}"))
     end
 
     task :mruby_scintilla_termbox_compile_option do

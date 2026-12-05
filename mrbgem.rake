@@ -2,7 +2,7 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
   spec.license = 'MIT'
   spec.authors = 'masahino'
   spec.add_dependency 'mruby-scintilla-base', github: 'masahino/mruby-scintilla-base'
-  spec.version = '5.6.8'
+  spec.version = '5.7.0'
 
   def spec.download_scintilla
     return if @scintilla_download_configured

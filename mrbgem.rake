@@ -9,7 +9,7 @@ MRuby::Gem::Specification.new('mruby-scintilla-termbox') do |spec|
 
     @scintilla_download_configured = true
     require 'open-uri'
-    scintilla_ver = '568'
+    scintilla_ver = '570'
     scintilla_url = "https://scintilla.org/scintilla#{scintilla_ver}.tgz"
     scintilla_termbox_url = 'https://github.com/masahino/scintilla-termbox'
     termbox_url = 'https://github.com/masahino/termbox_next'
